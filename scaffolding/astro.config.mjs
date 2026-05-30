@@ -7,7 +7,7 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   // The free Cloudflare Pages URL. Change to your custom domain when you wire one up
   // (and update public/robots.txt + public/_headers to match).
-  site: 'https://portfolio-site.pages.dev',
+  site: 'https://shreyas-portfolio.pages.dev',
   output: 'static',                  // keep static-first; switch to 'server' only when you add a real backend
   trailingSlash: 'never',
   build: {

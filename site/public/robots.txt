@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://portfolio-site.pages.dev/sitemap-index.xml
+Sitemap: https://shreyas-portfolio.pages.dev/sitemap-index.xml
