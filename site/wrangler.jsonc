@@ -1,0 +1,14 @@
+{
+  // Cloudflare Workers config for a PURE STATIC site (Workers Static Assets).
+  // Its whole job is to stop Cloudflare's build from auto-injecting a SESSION KV
+  // namespace (the Astro-on-Workers default), which fails to re-provision on every
+  // rebuild ("namespace already exists"). This site has no Worker script and no KV.
+  //
+  // `name` must match the existing Worker so deploys update it (and keep the URL).
+  "name": "shreyas-portfolio",
+  "compatibility_date": "2026-05-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
