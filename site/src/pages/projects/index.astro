@@ -1,0 +1,32 @@
+---
+import Terminal from '../../layouts/Terminal.astro';
+import { getCollection } from 'astro:content';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Build the listing as an HTML string (keeps the terminal <pre> as plain markup;
+// avoids JSX maps with newline-bearing template literals, which the compiler rejects).
+const rows = projects
+  .map((p) => {
+    const d = p.data;
+    const order = String(d.order).padStart(2, '0');
+    const name = esc(d.slug).padEnd(28);
+    return (
+      `${order}  <a href="/projects/${d.slug}">${name}</a> ` +
+      `<span class="dim">${esc(d.stack)}</span>\n` +
+      `    ${esc(d.summary)}`
+    );
+  })
+  .join('\n');
+---
+<Terminal title="projects">
+  <pre class="cli-line"><span class="grn">$</span> ls projects/
+
+<Fragment set:html={rows} />
+
+<span class="grn">$</span> <span class="dim"># tip: type 'cat &lt;name&gt;' below to open a project</span>
+</pre>
+</Terminal>

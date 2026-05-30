@@ -1,0 +1,27 @@
+---
+// CfChatbotEmbed — embed the live deployment, with a graceful fallback if it's unreachable
+// (CF Pages projects can be paused; or the host might block iframes via X-Frame-Options).
+const liveUrl = 'https://main.cloudflare-ai-assistant.pages.dev';
+---
+<figure class="demo chatbot" aria-label="cf_ai_chatbot live deployment">
+  <figcaption>
+    <span class="dim">demo:</span> live deployment on Cloudflare Pages — Workers AI + Vectorize + Durable Objects
+    <span class="dim">·</span>
+    <a href={liveUrl} rel="noopener" target="_blank">open in new tab ↗</a>
+  </figcaption>
+  <iframe
+    src={liveUrl}
+    title="Cloudflare AI Assistant"
+    loading="lazy"
+    sandbox="allow-scripts allow-same-origin allow-forms"
+    referrerpolicy="no-referrer"
+    style="width: 100%; height: 500px; border: 1px solid var(--fg-dim); border-radius: 4px;"
+  ></iframe>
+  <noscript>
+    <p>JS required for this embed. <a href={liveUrl}>open the live URL →</a></p>
+  </noscript>
+  <p class="dim">
+    If the iframe is blank, the host may set <code>X-Frame-Options: deny</code> for
+    security. <a href={liveUrl} rel="noopener" target="_blank">Open the live demo in a new tab →</a>
+  </p>
+</figure>

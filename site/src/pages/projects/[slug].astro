@@ -1,0 +1,38 @@
+---
+import Terminal from '../../layouts/Terminal.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import LockfreeDemo from '../../components/demos/LockfreeDemo.astro';
+import RlFuzzerChart from '../../components/demos/RlFuzzerChart.astro';
+import CostAuditChart from '../../components/demos/CostAuditChart.astro';
+import CfChatbotEmbed from '../../components/demos/CfChatbotEmbed.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((p) => ({ params: { slug: p.data.slug }, props: { entry: p } }));
+}
+
+interface Props { entry: CollectionEntry<'projects'> }
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, stack, loc, repo, demo, tags } = entry.data;
+const repoUrl = repo.startsWith('http') ? repo : `https://${repo}`;
+---
+<Terminal title={title} description={`${title} — ${stack}`} budgetKB={80}>
+  <pre class="cli-line"><span class="grn">$</span> cat projects/{entry.data.slug}.md
+<span class="dim"># </span><span class="ylw">{title}</span> <span class="dim">|</span> {stack} {loc ? <span class="dim">| {loc} LOC</span> : null}
+<span class="dim"># repo: </span><a href={repoUrl}>{repo}</a>
+{tags.length > 0 ? <span class="dim"># tags: {tags.join(', ')}</span> : null}
+</pre>
+
+  {demo === 'lockfree' && <LockfreeDemo />}
+  {demo === 'rl-fuzzer' && <RlFuzzerChart />}
+  {demo === 'cost-audit' && <CostAuditChart />}
+  {demo === 'cf-chatbot' && <CfChatbotEmbed />}
+
+  <article>
+    <Content />
+  </article>
+
+  <hr/>
+  <p><a href="/projects">← all projects</a> · <a href={repoUrl}>view on github →</a></p>
+</Terminal>

@@ -1,0 +1,47 @@
+---
+// CostAuditChart — bar chart of the actual cost_audit.py output from llm-fuzzing.
+// Numbers are real (from the repo's README), pulled out into a constant so they can update.
+const audits = [
+  { provider: 'Anthropic',     usd: 86.25, calls: 9420 },
+  { provider: 'UF LiteLLM',    usd: 13.83, calls: 4741 },
+];
+const totalUsd = audits.reduce((s, a) => s + a.usd, 0);
+const totalCalls = audits.reduce((s, a) => s + a.calls, 0);
+const maxUsd = Math.max(...audits.map(a => a.usd));
+---
+<figure class="demo chart" aria-label="LLM cost audit by provider">
+  <figcaption>
+    <span class="dim">demo:</span> output of <code>cost_audit.py</code> across all framework runs to date
+    <span class="dim">·</span>
+    <span class="grn">${totalUsd.toFixed(2)}</span> · {totalCalls.toLocaleString()} cached calls
+  </figcaption>
+  <table class="cost">
+    <tbody>
+      {audits.map((a) => (
+        <tr>
+          <td class="name">{a.provider}</td>
+          <td class="bar"><span style={`width: ${(a.usd / maxUsd) * 100}%`} class={a.provider === 'Anthropic' ? 'b1' : 'b2'}></span></td>
+          <td class="usd">${a.usd.toFixed(2)}</td>
+          <td class="calls dim">{a.calls.toLocaleString()} calls</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="dim">
+    The cost-audit walks the SHA-256 cache and re-derives spend from the cached
+    response metadata. Cache hits return immediately for $0, so the budget reflects
+    actual API spend, not the number of conceptual calls in the experiment matrix.
+  </p>
+</figure>
+
+<style>
+  .cost { width: 100%; border-collapse: collapse; margin: 0.6rem 0; }
+  .cost td { padding: 0.2rem 0.4rem; vertical-align: middle; font-size: 0.92em; }
+  .cost .name { color: var(--fg); white-space: nowrap; }
+  .cost .bar { width: 100%; }
+  .cost .bar span { display: inline-block; height: 14px; vertical-align: middle; border-radius: 1px; }
+  .cost .bar .b1 { background: var(--green); }
+  .cost .bar .b2 { background: var(--blue); }
+  .cost .usd { color: var(--ylw); white-space: nowrap; font-weight: 600; }
+  .cost .calls { white-space: nowrap; }
+</style>

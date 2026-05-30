@@ -1,0 +1,188 @@
+---
+// LockfreeDemo — animated MPMC ring buffer.
+// 8 slots, 2 producers (P0/P1), 2 consumers (C0/C1).
+// Each slot displays its sequence number; producers/consumers are colored boxes that move.
+// Toggle padding: visualize false-sharing impact (slots clump together vs. cache-line-padded).
+---
+<figure class="demo lockfree" aria-label="Animated lock-free MPMC ring buffer">
+  <figcaption>
+    <span class="dim">demo:</span> MPMC ring buffer — 8 slots · producers CAS the tail · consumers CAS the head
+    <button id="lf-toggle" type="button" class="ylw">[ pad: off ]</button>
+    <button id="lf-pause"  type="button" class="ylw">[ pause ]</button>
+  </figcaption>
+  <svg id="lf-svg" viewBox="0 0 640 200" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="false">
+    <!-- Slots are rendered by the script so we can show seq numbers + sizes change with padding -->
+  </svg>
+  <p class="dim">
+    Each slot's number is its <em>sequence</em>. Producers can only write when <code>seq == tail</code>;
+    on success they bump <code>seq → tail+1</code>. Consumers read when <code>seq == head+1</code>.
+    No mutex; coordination is atomic CAS on head/tail + acquire/release on the slot seq.
+  </p>
+</figure>
+
+<style>
+  .demo { margin: 1.25rem 0; }
+  .demo figcaption { font-size: 0.88em; color: var(--fg-dim); display: flex; gap: 0.75em; flex-wrap: wrap; align-items: center; }
+  .demo button { background: transparent; border: 1px solid var(--fg-dim); color: var(--ylw); padding: 0.1em 0.4em; cursor: pointer; font: inherit; }
+  .demo button:hover { color: var(--green); border-color: var(--green); }
+  .slot { fill: var(--bg-soft); stroke: var(--fg-dim); }
+  .slot.active { stroke: var(--green); }
+  .slot.empty { stroke: var(--fg-dim); }
+  .slot-text { fill: var(--fg); font: 11px var(--mono); text-anchor: middle; dominant-baseline: middle; }
+  .seq-text  { fill: var(--ylw); font: 9px var(--mono); text-anchor: middle; dominant-baseline: middle; }
+  .producer { fill: var(--green); }
+  .consumer { fill: var(--blue); }
+  .ptr-label { fill: var(--fg); font: 10px var(--mono); text-anchor: middle; }
+</style>
+
+<script>
+  type Slot = { seq: number; data: string | null };
+  const N = 8;
+  const slots: Slot[] = Array.from({ length: N }, (_, i) => ({ seq: i, data: null }));
+  let head = 0;
+  let tail = 0;
+  let padded = false;
+  let paused = false;
+
+  const svg = document.getElementById('lf-svg') as SVGSVGElement | null;
+  const toggle = document.getElementById('lf-toggle') as HTMLButtonElement | null;
+  const pauseBtn = document.getElementById('lf-pause') as HTMLButtonElement | null;
+  if (!svg) throw 0;
+
+  function slotX(i: number): number {
+    const slotW = padded ? 70 : 50;
+    const gap = padded ? 8 : 0;
+    const startX = (640 - (slotW * N + gap * (N - 1))) / 2;
+    return startX + i * (slotW + gap);
+  }
+  function slotW(): number { return padded ? 70 : 50; }
+
+  function render() {
+    while (svg!.firstChild) svg!.removeChild(svg!.firstChild);
+    const ns = 'http://www.w3.org/2000/svg';
+    // Slots
+    for (let i = 0; i < N; i++) {
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', String(slotX(i)));
+      rect.setAttribute('y', '70');
+      rect.setAttribute('width', String(slotW()));
+      rect.setAttribute('height', '50');
+      const sl = slots[i];
+      const occupied = sl.data !== null;
+      const cls = occupied ? 'slot active' : 'slot empty';
+      rect.setAttribute('class', cls);
+      svg!.appendChild(rect);
+
+      const dataT = document.createElementNS(ns, 'text');
+      dataT.setAttribute('x', String(slotX(i) + slotW() / 2));
+      dataT.setAttribute('y', '95');
+      dataT.setAttribute('class', 'slot-text');
+      dataT.textContent = sl.data ?? '—';
+      svg!.appendChild(dataT);
+
+      const seqT = document.createElementNS(ns, 'text');
+      seqT.setAttribute('x', String(slotX(i) + slotW() / 2));
+      seqT.setAttribute('y', '113');
+      seqT.setAttribute('class', 'seq-text');
+      seqT.textContent = `seq=${sl.seq}`;
+      svg!.appendChild(seqT);
+    }
+    // head pointer
+    const hi = head % N;
+    const ht = document.createElementNS(ns, 'text');
+    ht.setAttribute('x', String(slotX(hi) + slotW() / 2));
+    ht.setAttribute('y', '55');
+    ht.setAttribute('class', 'ptr-label');
+    ht.setAttribute('fill', 'var(--blue)');
+    ht.textContent = `head=${head}`;
+    svg!.appendChild(ht);
+    // tail pointer
+    const ti = tail % N;
+    const tt = document.createElementNS(ns, 'text');
+    tt.setAttribute('x', String(slotX(ti) + slotW() / 2));
+    tt.setAttribute('y', '150');
+    tt.setAttribute('class', 'ptr-label');
+    tt.setAttribute('fill', 'var(--green)');
+    tt.textContent = `tail=${tail}`;
+    svg!.appendChild(tt);
+    // labels
+    const padLabel = document.createElementNS(ns, 'text');
+    padLabel.setAttribute('x', '10');
+    padLabel.setAttribute('y', '20');
+    padLabel.setAttribute('class', 'ptr-label');
+    padLabel.setAttribute('fill', 'var(--fg-dim)');
+    padLabel.textContent = padded ? '(padded — 64-byte cache lines)' : '(unpadded — false sharing)';
+    svg!.appendChild(padLabel);
+  }
+
+  function tryEnqueue(value: string): boolean {
+    const i = tail % N;
+    if (slots[i].seq !== tail) return false; // full
+    slots[i].data = value;
+    slots[i].seq = tail + 1;  // RELEASE store
+    tail++;
+    return true;
+  }
+  function tryDequeue(): string | null {
+    const i = head % N;
+    if (slots[i].seq !== head + 1) return null; // empty
+    const v = slots[i].data;
+    slots[i].data = null;
+    slots[i].seq = head + N;  // make slot available again next round
+    head++;
+    return v;
+  }
+
+  let tick = 0;
+  function step() {
+    if (paused) { render(); return; }
+    tick++;
+    // randomized producer/consumer activity, with slight bias
+    if (Math.random() < 0.6) tryEnqueue(String.fromCharCode(65 + (tick % 26)));
+    if (Math.random() < 0.5) tryDequeue();
+    render();
+  }
+
+  toggle?.addEventListener('click', () => {
+    padded = !padded;
+    toggle.textContent = padded ? '[ pad: on ]' : '[ pad: off ]';
+    render();
+  });
+  pauseBtn?.addEventListener('click', () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? '[ play ]' : '[ pause ]';
+    sync();
+  });
+
+  render();
+
+  // Only animate when it's worth it: respect reduced-motion, and don't burn the
+  // main thread while the demo is offscreen or the tab is backgrounded.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let onScreen = !reduceMotion;
+
+  function running(): boolean {
+    return !reduceMotion && onScreen && !paused && document.visibilityState === 'visible';
+  }
+  function sync(): void {
+    if (running() && timer === null) {
+      timer = setInterval(step, 800);
+    } else if (!running() && timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      onScreen = entries[0]?.isIntersecting ?? false;
+      sync();
+    });
+    io.observe(svg!);
+  } else if (!reduceMotion) {
+    onScreen = true;
+  }
+  document.addEventListener('visibilitychange', sync);
+  sync();
+</script>

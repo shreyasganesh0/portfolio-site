@@ -1,0 +1,205 @@
+---
+// Terminal — in-page CLI navigator.
+// Commands: ls, cd, cat, pwd, whoami, clear, help, view-source, about, contact
+// Routes via Astro view transitions if available, else regular nav.
+---
+<div class="term" role="form" aria-label="In-page terminal">
+  <label for="cli" class="sr-only">Type a command</label>
+  <input
+    id="cli"
+    type="text"
+    spellcheck="false"
+    autocomplete="off"
+    autocapitalize="off"
+    autocorrect="off"
+    aria-label="Terminal input"
+    placeholder="type 'help' (or '/' to focus, Tab to autocomplete)"
+  />
+  <span class="cursor" aria-hidden="true"></span>
+</div>
+<div id="cli-out" class="cli-out" aria-live="polite"></div>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0);
+    white-space: nowrap; border: 0;
+  }
+</style>
+
+<script>
+  type Route = { path: string; aliases?: string[] };
+  const ROUTES: Record<string, Route> = {
+    'about':    { path: '/about',    aliases: ['who', 'whoami', 'me'] },
+    'projects': { path: '/projects', aliases: ['p', 'work'] },
+    'oss':      { path: '/oss',      aliases: ['open-source', 'prs'] },
+    'contact':  { path: '/contact',  aliases: ['email', 'reach'] },
+    '/':        { path: '/',         aliases: ['home', '~'] },
+  };
+
+  const PROJECTS = [
+    'lockfree-queue', 'rl-fuzzer', 'llm-fuzzing', 'cf-ai-chatbot',
+    'sqlite-clone-zig', 'python-redis-clone', 'architects-gauntlet', 'project-metis',
+  ];
+
+  const HELP = [
+    "Available commands:",
+    "  ls [dir]              list directory",
+    "  cd <dir>              go to a section (about, projects, oss, contact)",
+    "  cat <project>         open a project page",
+    "  pwd                   current path",
+    "  whoami                short bio",
+    "  view-source           open this page's source on GitHub",
+    "  clear                 clear output",
+    "  help                  show this list",
+  ].join('\n');
+
+  function resolveRoute(token: string): string | null {
+    for (const [key, r] of Object.entries(ROUTES)) {
+      if (key === token) return r.path;
+      if (r.aliases?.includes(token)) return r.path;
+    }
+    if (PROJECTS.includes(token)) return `/projects/${token}`;
+    return null;
+  }
+
+  function findClosest(token: string): string | null {
+    const all = [...Object.keys(ROUTES), ...PROJECTS];
+    for (const a of all) if (a.startsWith(token)) return a;
+    return null;
+  }
+
+  function out(text: string): void {
+    const el = document.getElementById('cli-out');
+    if (!el) return;
+    el.textContent = text;
+  }
+
+  function exec(line: string): void {
+    const tokens = line.trim().split(/\s+/);
+    const cmd = tokens[0]?.toLowerCase() ?? '';
+    const arg = tokens[1]?.toLowerCase() ?? '';
+    switch (cmd) {
+      case '':
+        return;
+      case 'help':
+      case '?':
+        out(HELP); return;
+      case 'clear':
+        out(''); return;
+      case 'pwd':
+        out(window.location.pathname); return;
+      case 'whoami':
+        out("shreyas — MS ECE @ UF (May 2026), systems/distributed/DB engineer."); return;
+      case 'view-source':
+        window.open('https://github.com/shreyasganesh0/portfolio-site', '_blank');
+        return;
+      case 'ls': {
+        if (!arg || arg === '.' || arg === '/') {
+          out("about/  projects/  oss/  contact/");
+        } else if (arg === 'projects' || arg === 'projects/') {
+          out(PROJECTS.map(p => p + '/').join('  '));
+        } else {
+          out(`ls: cannot access '${arg}': no such directory`);
+        }
+        return;
+      }
+      case 'cd':
+      case 'cat':
+      case 'open': {
+        if (!arg) { out(`${cmd}: missing argument`); return; }
+        const path = resolveRoute(arg.replace(/\/$/, ''));
+        if (path) { navigate(path); return; }
+        const guess = findClosest(arg);
+        out(`${cmd}: ${arg}: not found${guess ? `. did you mean '${guess}'?` : ''}`);
+        return;
+      }
+      default: {
+        const path = resolveRoute(cmd);
+        if (path) { navigate(path); return; }
+        const guess = findClosest(cmd);
+        out(`command not found: ${cmd}${guess ? `. did you mean '${guess}'?` : `. type 'help' for commands`}`);
+      }
+    }
+  }
+
+  function navigate(path: string): void {
+    // Astro view-transition-aware nav if available
+    // @ts-ignore
+    if (typeof window.navigation?.navigate === 'function') {
+      // @ts-ignore
+      window.navigation.navigate(path);
+    } else {
+      window.location.href = path;
+    }
+  }
+
+  // history (per-session)
+  let history: string[] = [];
+  let histIdx = -1;
+  try { history = JSON.parse(localStorage.getItem('cli-history') ?? '[]'); } catch {}
+
+  function pushHistory(line: string): void {
+    if (!line.trim()) return;
+    history.push(line);
+    if (history.length > 100) history = history.slice(-100);
+    try { localStorage.setItem('cli-history', JSON.stringify(history)); } catch {}
+    histIdx = history.length;
+  }
+
+  function complete(prefix: string): string | null {
+    const candidates = [...Object.keys(ROUTES), ...PROJECTS, 'help', 'clear', 'pwd', 'whoami', 'view-source', 'ls', 'cd', 'cat'];
+    const matches = candidates.filter(c => c.startsWith(prefix));
+    if (matches.length === 1) return matches[0];
+    if (matches.length > 1) {
+      out(matches.join('  '));
+      return null;
+    }
+    return null;
+  }
+
+  // wiring
+  const input = document.getElementById('cli') as HTMLInputElement | null;
+  if (input) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== input) {
+        e.preventDefault();
+        input.focus();
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const line = input.value;
+        pushHistory(line);
+        exec(line);
+        input.value = '';
+      } else if (e.key === 'ArrowUp') {
+        if (history.length === 0) return;
+        e.preventDefault();
+        histIdx = Math.max(0, histIdx - 1);
+        input.value = history[histIdx] ?? '';
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        histIdx = Math.min(history.length, histIdx + 1);
+        input.value = history[histIdx] ?? '';
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const tokens = input.value.split(/\s+/);
+        const last = tokens[tokens.length - 1] ?? '';
+        const c = complete(last);
+        if (c) {
+          tokens[tokens.length - 1] = c;
+          input.value = tokens.join(' ');
+        }
+      } else if (e.key === 'Escape') {
+        input.value = '';
+        out('');
+      } else if (e.key === 'l' && e.ctrlKey) {
+        e.preventDefault();
+        out('');
+      }
+    });
+  }
+</script>

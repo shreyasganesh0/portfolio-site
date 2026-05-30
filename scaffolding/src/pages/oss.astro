@@ -1,0 +1,38 @@
+---
+import Terminal from '../layouts/Terminal.astro';
+import { getCollection } from 'astro:content';
+
+const all = (await getCollection('oss')).sort((a, b) => b.data.createdAt.getTime() - a.data.createdAt.getTime());
+const stateBadge: Record<string, string> = { merged: '✓', closed: '×', open: '○' };
+const stateClass: Record<string, string> = { merged: 'grn', closed: 'red', open: 'ylw' };
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Build the listing as an HTML string so the terminal <pre> stays plain markup
+// (no JSX maps / nested template literals to trip the compiler).
+const rows = all
+  .map((pr) => {
+    const d = pr.data;
+    const files = d.files ? `, ${d.files} files` : '';
+    const stats = `(+${d.additions}/−${d.deletions}${files})`;
+    return (
+      `  <span class="${stateClass[d.state]}">${stateBadge[d.state]}</span> ` +
+      `<a href="${d.url}">${esc(d.repo)}#${d.pr}</a> — ${esc(d.title)} ` +
+      `<span class="dim">${esc(stats)}</span>\n` +
+      `    <span class="dim">${esc(d.one_liner)}</span>`
+    );
+  })
+  .join('\n\n');
+---
+<Terminal title="oss">
+  <pre class="cli-line"><span class="grn">$</span> cat oss/contributions.md
+
+<span class="dim"># Contributions to production OSS, verified by PR.</span>
+<span class="dim"># Format: state · repo#PR · title · stats</span>
+
+<Fragment set:html={rows} />
+
+<span class="grn">$</span> <span class="dim"># active work: <a href="/projects/rl-fuzzer">rl-fuzzer</a>, <a href="/projects/llm-fuzzing">llm-fuzzing</a>, more PRs to pingora / turso / cockroach landing through Aug 2026.</span>
+</pre>
+</Terminal>

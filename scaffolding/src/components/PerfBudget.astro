@@ -1,0 +1,60 @@
+---
+// PerfBudget — sticky badge showing live page weight + LCP vs the budget.
+// Visible verification of the "no bloat, no tracking" claim.
+export interface Props {
+  /** transferred-bytes budget (KB) for this page; over → red */
+  budgetKB?: number;
+  /** LCP budget in ms */
+  budgetLcpMs?: number;
+}
+const { budgetKB = 30, budgetLcpMs = 200 } = Astro.props;
+---
+<div id="perf-badge" class="perf" data-budget-kb={budgetKB} data-budget-lcp={budgetLcpMs}>
+  <span>perf:</span>
+  <span id="perf-bytes">…</span>
+  <span class="dim">·</span>
+  <span id="perf-lcp">…</span>
+</div>
+
+<script>
+  const badge = document.getElementById('perf-badge') as HTMLDivElement | null;
+  if (badge) {
+    const budgetKB  = Number(badge.dataset.budgetKb ?? '30');
+    const budgetLcp = Number(badge.dataset.budgetLcp ?? '200');
+
+    const bytesEl = document.getElementById('perf-bytes')!;
+    const lcpEl   = document.getElementById('perf-lcp')!;
+
+    function updateBytes() {
+      const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      const nav     = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+      const total = entries.reduce((acc, e) => acc + (e.transferSize || 0), 0)
+                  + (nav[0]?.transferSize || 0);
+      const kb = total / 1024;
+      bytesEl.textContent = `${kb.toFixed(1)}KB`;
+      bytesEl.className = kb <= budgetKB ? 'ok' : 'bad';
+      bytesEl.title = `Budget ${budgetKB}KB. Over → page broke its own claim.`;
+    }
+    updateBytes();
+    // Re-measure if late resources stream in
+    window.addEventListener('load', updateBytes);
+
+    if ('PerformanceObserver' in window) {
+      try {
+        const po = new PerformanceObserver((list) => {
+          const lcp = list.getEntries().at(-1) as any;
+          if (!lcp) return;
+          const ms = lcp.renderTime || lcp.loadTime || lcp.startTime;
+          lcpEl.textContent = `LCP ${ms.toFixed(0)}ms`;
+          lcpEl.className = ms <= budgetLcp ? 'ok' : 'bad';
+          lcpEl.title = `Budget ${budgetLcp}ms`;
+        });
+        po.observe({ type: 'largest-contentful-paint', buffered: true });
+      } catch {
+        lcpEl.textContent = '';
+      }
+    } else {
+      lcpEl.textContent = '';
+    }
+  }
+</script>

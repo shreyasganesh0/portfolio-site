@@ -1,0 +1,34 @@
+---
+import Terminal from '../layouts/Terminal.astro';
+import { getCollection } from 'astro:content';
+
+const projects = (await getCollection('projects'))
+  .filter((p) => p.data.featured)
+  .sort((a, b) => a.data.order - b.data.order);
+---
+<Terminal title="shreyas" description="Systems / distributed / database engineer. MS ECE @ University of Florida, May 2026.">
+  <pre class="cli-line"><span class="grn">$</span> whoami
+<span class="ylw">shreyas ganesh</span>
+MS Electrical &amp; Computer Engineering — University of Florida (May 2026), GPA 3.9
+Backend SWE @ Wabtec (Jan 2023 – Jul 2024) — production Java + Apache Camel @ 198k entries/day
+
+interested in: distributed systems, database internals, lock-free concurrency, fuzzing
+currently: LLM-guided fuzzing research; shipping OSS to <a href="/oss">ClickHouse / pingora / turso / cockroach</a>
+not interested in: anything with the word "blockchain" in the JD
+
+<span class="grn">$</span> ls
+<ul class="ls">
+  <li><a class="dir" href="/about">about</a></li>
+  <li><a class="dir" href="/projects">projects</a></li>
+  <li><a class="dir" href="/oss">oss</a></li>
+  <li><a class="dir" href="/contact">contact</a></li>
+</ul>
+
+<span class="grn">$</span> ls projects/ <span class="dim"># featured</span>
+<ul class="ls">
+{projects.map((p) => (
+  <li><a class="dir" href={`/projects/${p.data.slug}`}>{p.data.slug}</a></li>
+))}
+</ul>
+</pre>
+</Terminal>

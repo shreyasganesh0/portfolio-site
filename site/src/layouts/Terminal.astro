@@ -1,0 +1,46 @@
+---
+import '../styles/global.css';
+import Terminal from '../components/Terminal.astro';
+import PerfBudget from '../components/PerfBudget.astro';
+
+export interface Props {
+  title: string;
+  description?: string;
+  showTerminal?: boolean;
+  /** transferred-bytes budget (KB) for this page; over → badge goes red */
+  budgetKB?: number;
+  /** LCP budget in ms */
+  budgetLcpMs?: number;
+}
+
+const {
+  title,
+  description = 'Shreyas Ganesh — systems / distributed / DB engineer',
+  showTerminal = true,
+  budgetKB = 30,        // default = index budget; project/about pages override
+  budgetLcpMs = 200,
+} = Astro.props;
+const fullTitle = title === 'shreyas' ? 'shreyas' : `${title} — shreyas`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0a0e14" />
+  </head>
+  <body>
+    <main>
+      <slot />
+      {showTerminal && <Terminal />}
+    </main>
+    <PerfBudget budgetKB={budgetKB} budgetLcpMs={budgetLcpMs} />
+  </body>
+</html>

@@ -1,0 +1,24 @@
+---
+import Terminal from '../layouts/Terminal.astro';
+---
+<Terminal title="404" description="404 — no such file or directory" budgetKB={20}>
+  <pre class="cli-line"><span class="grn">$</span> cat <span id="missing-path">.</span>
+<span class="red">cat: <span class="missing-path">that path</span>: No such file or directory</span>
+
+<span class="dim"># exit code 1. the path you asked for isn't on disk.</span>
+
+<span class="grn">$</span> ls
+<ul class="ls">
+  <li><a class="dir" href="/">~</a></li>
+  <li><a class="dir" href="/about">about</a></li>
+  <li><a class="dir" href="/projects">projects</a></li>
+  <li><a class="dir" href="/oss">oss</a></li>
+  <li><a class="dir" href="/contact">contact</a></li>
+</ul>
+</pre>
+<script is:inline>
+  // 404.html is pre-rendered and served for any missing path; fill in the real one client-side.
+  var p = location.pathname;
+  document.querySelectorAll('#missing-path, .missing-path').forEach(function (el) { el.textContent = p; });
+</script>
+</Terminal>
