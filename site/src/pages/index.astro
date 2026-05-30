@@ -5,16 +5,42 @@ import { getCollection } from 'astro:content';
 const projects = (await getCollection('projects'))
   .filter((p) => p.data.featured)
   .sort((a, b) => a.data.order - b.data.order);
----
-<Terminal title="shreyas" description="Systems / distributed / database engineer. MS ECE @ University of Florida, May 2026.">
-  <pre class="cli-line"><span class="grn">$</span> whoami
-<span class="ylw">shreyas ganesh</span>
-MS Electrical &amp; Computer Engineering — University of Florida (May 2026), GPA 3.9
-Backend SWE @ Wabtec (Jan 2023 – Jul 2024) — production Java + Apache Camel @ 198k entries/day
 
-<span class="blu">interested in</span>:     distributed systems, database internals, lock-free concurrency, fuzzing
-<span class="blu">currently</span>:         LLM-guided fuzzing research; shipping OSS to <a href="/oss">ClickHouse / pingora / turso / cockroach</a>
-<span class="dim">not interested in: anything with the word "blockchain" in the JD</span>
+// Lead with the strongest credential: merged OSS PRs (single highest-leverage signal).
+const merged = (await getCollection('oss'))
+  .filter((p) => p.data.state === 'merged')
+  .sort((a, b) => b.data.additions - a.data.additions);
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const ossRows = merged
+  .map((p) => {
+    const d = p.data;
+    return `<span class="grn">✓ merged</span>  <a href="${d.url}">${esc(d.repo)}#${d.pr}</a> — ${esc(d.title)} <span class="dim">(+${d.additions}/−${d.deletions}, ${d.files} files)</span>`;
+  })
+  .join('\n');
+
+const projRows = projects
+  .map((p) => {
+    const d = p.data;
+    const n = String(d.order).padStart(2, '0');
+    const pad = ' '.repeat(Math.max(2, 17 - d.slug.length));
+    return `<span class="dim">${n}</span>  <a href="/projects/${d.slug}">${esc(d.slug)}</a>${pad}<span class="dim">${esc(d.summary)}</span>`;
+  })
+  .join('\n');
+---
+<Terminal title="shreyas" description="Systems / distributed / database engineer. MS ECE @ University of Florida, May 2026. Merged ClickHouse contributor.">
+  <pre class="cli-line"><span class="grn">$</span> whoami
+<span class="ylw">shreyas ganesh</span> <span class="dim">— systems / distributed / database engineer</span>
+MS Electrical &amp; Computer Engineering — University of Florida (May 2026), GPA 3.9
+Research-track systems work + 1.5 yrs production backend SWE @ <a href="/about">Wabtec</a> (Java / Apache Camel, 198k entries/day).
+
+<span class="blu">interested in</span>   distributed systems · database internals · lock-free concurrency · fuzzing
+<span class="blu">currently</span>       LLM-guided fuzzing research · shipping OSS to <a href="/oss">ClickHouse / pingora / turso / cockroach</a>
+
+<span class="grn">$</span> git log --author=shreyas <span class="dim"># merged to production OSS — the thing I'd lead with</span>
+<span set:html={ossRows} />
+<span class="dim">           + 2 substantive PRs to ScyllaDB / Seastar (alternator LWT, sstables docs) — see </span><a href="/oss">oss/</a>
 
 <span class="grn">$</span> ls
 <ul class="ls">
@@ -24,11 +50,7 @@ Backend SWE @ Wabtec (Jan 2023 – Jul 2024) — production Java + Apache Camel 
   <li><a class="dir" href="/contact">contact</a></li>
 </ul>
 
-<span class="grn">$</span> ls projects/ <span class="dim"># featured</span>
-<ul class="ls">
-{projects.map((p) => (
-  <li><a class="dir" href={`/projects/${p.data.slug}`}>{p.data.slug}</a></li>
-))}
-</ul>
+<span class="grn">$</span> ls projects/ <span class="dim"># featured — `cat &lt;name&gt;` to open</span>
+<span set:html={projRows} />
 </pre>
 </Terminal>

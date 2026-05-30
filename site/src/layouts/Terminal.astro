@@ -50,6 +50,13 @@ const winPath = p === '' ? '~' : `~${p}`;
         <slot />
         {showTerminal && <Terminal />}
       </div>
+      <footer class="footer">
+        <span class="dim">reach me:</span>
+        <a href="mailto:shreyas.ganesh@ufl.edu">email</a> ·
+        <a href="https://github.com/shreyasganesh0">github</a> ·
+        <a href="https://linkedin.com/in/shreyas-ganesh-">linkedin</a>
+        <span class="dim auth">F-1 STEM OPT (May 2026) · H-1B change-of-status, exempt from the $100k fee</span>
+      </footer>
     </main>
     <PerfBudget budgetKB={budgetKB} budgetLcpMs={budgetLcpMs} />
   </body>
