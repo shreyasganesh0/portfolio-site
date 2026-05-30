@@ -13,14 +13,15 @@ const rows = projects
   .map((p) => {
     const d = p.data;
     const order = String(d.order).padStart(2, '0');
-    const name = esc(d.slug).padEnd(28);
+    // pad OUTSIDE the anchor so the underline hugs the slug, not the trailing spaces
+    const pad = ' '.repeat(Math.max(2, 30 - d.slug.length));
     return (
-      `${order}  <a href="/projects/${d.slug}">${name}</a> ` +
+      `<span class="dim">${order}</span>  <a href="/projects/${d.slug}">${esc(d.slug)}</a>${pad}` +
       `<span class="dim">${esc(d.stack)}</span>\n` +
-      `    ${esc(d.summary)}`
+      `    <span class="dim">${esc(d.summary)}</span>`
     );
   })
-  .join('\n');
+  .join('\n\n');
 ---
 <Terminal title="projects">
   <pre class="cli-line"><span class="grn">$</span> ls projects/

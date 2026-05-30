@@ -21,18 +21,22 @@
 </figure>
 
 <style>
-  .demo { margin: 1.25rem 0; }
-  .demo figcaption { font-size: 0.88em; color: var(--fg-dim); display: flex; gap: 0.75em; flex-wrap: wrap; align-items: center; }
-  .demo button { background: transparent; border: 1px solid var(--fg-dim); color: var(--ylw); padding: 0.1em 0.4em; cursor: pointer; font: inherit; }
+  .demo { margin: 1.4rem 0; padding: 0.9rem 1rem 1.1rem; background: #0e131b; border: 1px solid var(--line); border-radius: 6px; }
+  .demo figcaption { font-size: 0.85em; color: var(--fg-dim); display: flex; gap: 0.6em; flex-wrap: wrap; align-items: center; margin-bottom: 0.6rem; }
+  .demo svg { display: block; }
+  .demo button { background: transparent; border: 1px solid var(--fg-dim); color: var(--yellow); padding: 0.12em 0.55em; cursor: pointer; font: inherit; border-radius: 3px; }
   .demo button:hover { color: var(--green); border-color: var(--green); }
-  .slot { fill: var(--bg-soft); stroke: var(--fg-dim); }
-  .slot.active { stroke: var(--green); }
-  .slot.empty { stroke: var(--fg-dim); }
-  .slot-text { fill: var(--fg); font: 11px var(--mono); text-anchor: middle; dominant-baseline: middle; }
-  .seq-text  { fill: var(--ylw); font: 9px var(--mono); text-anchor: middle; dominant-baseline: middle; }
-  .producer { fill: var(--green); }
-  .consumer { fill: var(--blue); }
-  .ptr-label { fill: var(--fg); font: 10px var(--mono); text-anchor: middle; }
+</style>
+
+<!-- SVG cells are created by JS (createElementNS), so they never receive Astro's
+     scope attribute. These rules must be global; anchored to .lockfree to stay contained. -->
+<style is:global>
+  .lockfree .slot       { fill: #1c2532; stroke: #46586a; stroke-width: 1.5; }
+  .lockfree .slot.active{ fill: rgba(186, 230, 126, 0.16); stroke: #bae67e; stroke-width: 2; }
+  .lockfree .slot.empty { fill: #151c27; stroke: #3b4a58; }
+  .lockfree .slot-text  { fill: #cbccc6; font: 13px ui-monospace, monospace; text-anchor: middle; dominant-baseline: middle; }
+  .lockfree .seq-text   { fill: #ffd580; font: 10px ui-monospace, monospace; text-anchor: middle; dominant-baseline: middle; }
+  .lockfree .ptr-label  { font: 11px ui-monospace, monospace; text-anchor: middle; }
 </style>
 
 <script>
@@ -50,12 +54,12 @@
   if (!svg) throw 0;
 
   function slotX(i: number): number {
-    const slotW = padded ? 70 : 50;
-    const gap = padded ? 8 : 0;
-    const startX = (640 - (slotW * N + gap * (N - 1))) / 2;
-    return startX + i * (slotW + gap);
+    const w = padded ? 64 : 50;
+    const gap = padded ? 14 : 3; // wide gap = cache-line padded; tight = false sharing
+    const startX = (640 - (w * N + gap * (N - 1))) / 2;
+    return startX + i * (w + gap);
   }
-  function slotW(): number { return padded ? 70 : 50; }
+  function slotW(): number { return padded ? 64 : 50; }
 
   function render() {
     while (svg!.firstChild) svg!.removeChild(svg!.firstChild);
@@ -67,6 +71,7 @@
       rect.setAttribute('y', '70');
       rect.setAttribute('width', String(slotW()));
       rect.setAttribute('height', '50');
+      rect.setAttribute('rx', '3');
       const sl = slots[i];
       const occupied = sl.data !== null;
       const cls = occupied ? 'slot active' : 'slot empty';

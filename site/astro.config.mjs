@@ -5,7 +5,9 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://shreyasganesh.dev', // CHANGE to your custom domain when you have one
+  // The free Cloudflare Pages URL. Change to your custom domain when you wire one up
+  // (and update public/robots.txt + public/_headers to match).
+  site: 'https://portfolio-site.pages.dev',
   output: 'static',                  // keep static-first; switch to 'server' only when you add a real backend
   trailingSlash: 'never',
   build: {

@@ -21,6 +21,10 @@ const {
   budgetLcpMs = 200,
 } = Astro.props;
 const fullTitle = title === 'shreyas' ? 'shreyas' : `${title} — shreyas`;
+
+// Titlebar path mirrors the URL, terminal-style: `~`, `~/projects`, `~/projects/lockfree-queue`
+const p = Astro.url.pathname.replace(/\/$/, '');
+const winPath = p === '' ? '~' : `~${p}`;
 ---
 <!doctype html>
 <html lang="en">
@@ -37,9 +41,15 @@ const fullTitle = title === 'shreyas' ? 'shreyas' : `${title} — shreyas`;
     <meta name="theme-color" content="#0a0e14" />
   </head>
   <body>
-    <main>
-      <slot />
-      {showTerminal && <Terminal />}
+    <main class="window">
+      <header class="titlebar">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="title"><b>shreyas@portfolio</b>:<span class="p">{winPath}</span></span>
+      </header>
+      <div class="screen">
+        <slot />
+        {showTerminal && <Terminal />}
+      </div>
     </main>
     <PerfBudget budgetKB={budgetKB} budgetLcpMs={budgetLcpMs} />
   </body>

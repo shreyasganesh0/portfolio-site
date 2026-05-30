@@ -5,6 +5,8 @@
 ---
 <div class="term" role="form" aria-label="In-page terminal">
   <label for="cli" class="sr-only">Type a command</label>
+  <span class="prompt" aria-hidden="true"><span class="sigil">shreyas@portfolio</span><span class="sep">:</span><span class="tilde">~</span><span class="sigil">$</span></span>
+  <span class="caret blink" aria-hidden="true"></span>
   <input
     id="cli"
     type="text"
@@ -13,9 +15,8 @@
     autocapitalize="off"
     autocorrect="off"
     aria-label="Terminal input"
-    placeholder="type 'help' (or '/' to focus, Tab to autocomplete)"
+    placeholder="type 'help' (Tab completes · / focuses · ↑ history)"
   />
-  <span class="cursor" aria-hidden="true"></span>
 </div>
 <div id="cli-out" class="cli-out" aria-live="polite"></div>
 
