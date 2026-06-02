@@ -26,6 +26,10 @@ const { budgetKB = 30, budgetLcpMs = 200 } = Astro.props;
     const lcpEl   = document.getElementById('perf-lcp')!;
 
     function updateBytes() {
+      // Caveat: transferSize is 0 for cross-origin resources without Timing-Allow-Origin
+      // (e.g. the project-page demo iframe) and for resources served from cache on a
+      // repeat view — so this reads as a lower bound. A hard refresh shows the true
+      // first-load weight, which is what the budget targets.
       const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
       const nav     = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
       const total = entries.reduce((acc, e) => acc + (e.transferSize || 0), 0)

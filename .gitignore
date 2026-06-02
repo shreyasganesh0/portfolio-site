@@ -19,6 +19,9 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# Generated social card (produced by scripts/make-og.mjs at build)
+**/public/og.png
+
 # Editor / OS
 .DS_Store
 .idea/

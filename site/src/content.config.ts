@@ -2,7 +2,7 @@ import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 // Projects — one .md per flagship project (see content/projects/*.md)
-// Astro 5 Content Layer: glob loader instead of the deprecated `type: 'content'`.
+// Astro 6 Content Layer: glob loader instead of the deprecated `type: 'content'`.
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: z.object({

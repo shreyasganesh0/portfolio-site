@@ -1,0 +1,46 @@
+name: lighthouse
+
+# Enforces the perf/accessibility claims the site makes about itself.
+# Builds the static bundle and runs Lighthouse against it; fails the job if any
+# page regresses below the asserted thresholds (see ../lighthouserc.json).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'scaffolding/**'
+      - 'lighthouserc.json'
+      - '.github/workflows/lighthouse.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'scaffolding/**'
+      - 'lighthouserc.json'
+      - '.github/workflows/lighthouse.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: site
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run Lighthouse CI
+        run: npx --yes @lhci/cli@0.14.x autorun --config=../lighthouserc.json

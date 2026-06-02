@@ -1,9 +1,18 @@
 ---
 // Terminal — in-page CLI navigator.
-// Commands: ls, cd, cat, pwd, whoami, clear, help, view-source, about, contact
-// Routes via Astro view transitions if available, else regular nav.
+// Commands: ls, cd, cat, open, pwd, whoami, clear, help, view-source, about, contact
+// Recognized commands trigger a normal page navigation.
+import { getCollection } from 'astro:content';
+
+// Single source of truth for the project slug list: the content collection.
+// Rendered into a data attribute so the client script never duplicates it
+// (a hardcoded copy would silently drift from content/projects/*.md).
+const projectSlugs = (await getCollection('projects'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((p) => p.data.slug)
+  .join(',');
 ---
-<div class="term" role="form" aria-label="In-page terminal">
+<div class="term" role="form" aria-label="In-page terminal" data-projects={projectSlugs}>
   <label for="cli" class="sr-only">Type a command</label>
   <span class="prompt" aria-hidden="true"><span class="sigil">shreyas@portfolio</span><span class="sep">:</span><span class="tilde">~</span><span class="sigil">$</span></span>
   <span class="caret blink" aria-hidden="true"></span>
@@ -40,16 +49,18 @@
     '/':        { path: '/',         aliases: ['home', '~'] },
   };
 
-  const PROJECTS = [
-    'lockfree-queue', 'rl-fuzzer', 'llm-fuzzing', 'cf-ai-chatbot',
-    'sqlite-clone-zig', 'python-redis-clone', 'architects-gauntlet', 'project-metis',
-  ];
+  // Slugs come from the content collection, injected server-side into data-projects.
+  const termEl = document.querySelector('.term');
+  const PROJECTS = (termEl?.getAttribute('data-projects') ?? '')
+    .split(',')
+    .filter(Boolean);
 
   const HELP = [
     "Available commands:",
     "  ls [dir]              list directory",
     "  cd <dir>              go to a section (about, projects, oss, contact)",
     "  cat <project>         open a project page",
+    "  open <project>        alias for cat",
     "  pwd                   current path",
     "  whoami                short bio",
     "  view-source           open this page's source on GitHub",
@@ -127,14 +138,9 @@
   }
 
   function navigate(path: string): void {
-    // Astro view-transition-aware nav if available
-    // @ts-ignore
-    if (typeof window.navigation?.navigate === 'function') {
-      // @ts-ignore
-      window.navigation.navigate(path);
-    } else {
-      window.location.href = path;
-    }
+    // The site ships no SPA router / view transitions (see DESIGN §2): a static
+    // page load here is already sub-100ms, so a plain navigation is the whole story.
+    window.location.href = path;
   }
 
   // history (per-session)
@@ -151,7 +157,7 @@
   }
 
   function complete(prefix: string): string | null {
-    const candidates = [...Object.keys(ROUTES), ...PROJECTS, 'help', 'clear', 'pwd', 'whoami', 'view-source', 'ls', 'cd', 'cat'];
+    const candidates = [...Object.keys(ROUTES), ...PROJECTS, 'help', 'clear', 'pwd', 'whoami', 'view-source', 'ls', 'cd', 'cat', 'open'];
     const matches = candidates.filter(c => c.startsWith(prefix));
     if (matches.length === 1) return matches[0];
     if (matches.length > 1) {
