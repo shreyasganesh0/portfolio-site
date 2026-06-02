@@ -38,6 +38,12 @@ const winPath = p === '' ? '~' : `~${p}`;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={new URL('/og.png', Astro.site)} />
     <meta name="theme-color" content="#0a0e14" />
   </head>
   <body>
@@ -52,9 +58,10 @@ const winPath = p === '' ? '~' : `~${p}`;
       </div>
       <footer class="footer">
         <span class="dim">reach me:</span>
-        <a href="mailto:shreyas.ganesh@ufl.edu">email</a> ·
+        <a href="mailto:vansi.ganeshs@gmail.com">email</a> ·
         <a href="https://github.com/shreyasganesh0">github</a> ·
-        <a href="https://linkedin.com/in/shreyas-ganesh-">linkedin</a>
+        <a href="https://linkedin.com/in/shreyas-ganesh">linkedin</a> ·
+        <a href="/resume.pdf">resume</a>
         <span class="dim auth">F-1 STEM OPT (May 2026) · H-1B change-of-status, exempt from the $100k fee</span>
       </footer>
     </main>

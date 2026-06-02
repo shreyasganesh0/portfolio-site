@@ -48,9 +48,9 @@ The single source of truth for what projects, skills, and OSS PRs to display is 
 
 ### If user says "add a project / change a project":
 
-1. Add or edit a markdown file in `site/src/content/projects/<slug>.md`. Schema is defined in `site/src/content/config.ts`.
-2. If the project warrants a custom demo, add a component in `site/src/components/demos/<Demo>.astro` (or `.tsx` if it needs reactivity).
-3. Wire it via the slug → demo map in `site/src/components/demos/index.ts`.
+1. Add or edit a markdown file in `scaffolding/src/content/projects/<slug>.md` (the source of truth), then re-overlay. Schema is defined in `scaffolding/src/content.config.ts`.
+2. If the project warrants a custom demo, add a component in `scaffolding/src/components/demos/<Demo>.astro` (or `.tsx` if it needs reactivity).
+3. Add a key for it to the `demo` enum in `content.config.ts`, set `demo:` in the project's frontmatter, and wire the conditional render in `pages/projects/[slug].astro`.
 4. Reverify perf budget on the page: project pages should weigh < 80KB transferred.
 
 ## Hard rules (durable preferences)
